@@ -52,6 +52,19 @@ python3 rusic -i 0.0.1
 The source code for the rust binaries in /rusic/setup can be found at:
     https://github.com/cjsmocjsmo/rusicsetup
 
+### Building the Docker image manually
+
+Run the build from the repository root so Docker can access `playing.jpg` and
+the Go source files:
+
+```bash
+docker build -f RPI/64/Dockerfile -t rusic64:local .
+```
+
+For 32-bit Raspberry Pi builds, use `RPI/32/Dockerfile` instead. The final `.`
+is the build context and must be the repository root, not the Dockerfile's
+directory.
+
 ## Updating
 
 This is still a work in progress

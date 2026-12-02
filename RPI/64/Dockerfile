@@ -1,43 +1,31 @@
-FROM debian:trixie
+FROM golang:1-trixie AS build
 
-RUN \
-    apt-get update && \
-    apt-get -y dist-upgrade && \
-    apt-get -y install golang git ffmpeg && \
-    apt-get -y autoremove && \
-    apt-get -y autoclean
+WORKDIR /usr/share/rusic/rusic
 
-RUN \
-    mkdir /usr/share/rusic && \
-    chmod -R 755 /usr/share/rusic && \
-    mkdir /usr/share/rusic/rusic && \
-    chmod -R 755 /usr/share/rusic/rusic && \
-    mkdir /usr/share/rusic/rusic/rusic && \
-    chmod -R 755 /usr/share/rusic/rusic/rusic && \
-    mkdir /usr/share/rusic/rusic/db && \
-    chmod -R 755 /usr/share/rusic/rusic/db && \
-    touch /usr/share/rusic/rusic/db/rusic.db && \
-    mkdir /usr/share/rusic/rusic/thumbs && \
-    chmod -R 755 /usr/share/rusic/rusic/thumbs && \
-    mkdir /usr/share/rusic/rusic/Music && \
-    chmod -R 755 /usr/share/rusic/rusic/Music && \
-    mkdir /usr/share/rusic/rusic/nfo && \
-    chmod -R 755 /usr/share/rusic/rusic/nfo && \
-    touch /usr/share/rusic/rusic/log.txt && \
-    chmod -R 755 /usr/share/rusic/rusic/log.txt
-
-COPY playing.jpg /usr/share/rusic/rusic/thumbs/playing.jpg
-COPY go.mod /usr/share/rusic/rusic/go.mod
-COPY go.sum /usr/share/rusic/rusic/go.sum
-COPY main.go /usr/share/rusic/rusic/main.go
-COPY music.go /usr/share/rusic/rusic/music.go
-COPY rusic/rusic.go /usr/share/rusic/rusic/rusic/rusic.go
-
-WORKDIR  /usr/share/rusic/rusic
-
+COPY go.mod go.sum ./
 RUN go mod download
 
-RUN go build -o main .
+COPY main.go music.go ./
+COPY rusic/rusic.go ./rusic/
+RUN CGO_ENABLED=1 go build -o /usr/local/bin/rusic .
+
+FROM debian:trixie
+
+RUN apt-get update && \
+    apt-get -y dist-upgrade && \
+    apt-get -y install ffmpeg && \
+    apt-get -y autoremove && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /usr/share/rusic/rusic
+
+RUN mkdir -p rusic db thumbs Music nfo && \
+    touch db/rusic.db log.txt && \
+    chmod 755 log.txt
+
+COPY --from=build /usr/local/bin/rusic ./main
+COPY playing.jpg ./thumbs/playing.jpg
 
 EXPOSE 8080
 
